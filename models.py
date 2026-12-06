@@ -8,10 +8,10 @@ class Todos(Base):
     description=Column(String)
     priority=Column(Integer)
     completed=Column(Boolean,default=False)
-    owner_id=Column(Integer,ForeignKey("user.id"))
+    owner_id=Column(Integer,ForeignKey("users.id"))
 
 class User(Base):
-    __tablename__='user'
+    __tablename__='users'
     id=Column(Integer,primary_key=True,index=True)
     email=Column(String,unique=True)
     username=Column(String,unique=True)
