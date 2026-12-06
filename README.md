@@ -16,7 +16,8 @@ A RESTful todo app built with FastAPI, SQLAlchemy and SQLite, featuring JWT logi
 
 - [FastAPI](https://fastapi.tiangolo.com/)
 - SQLAlchemy (ORM)
-- SQLite
+- SQLite(on the beginning)
+- MySql (currently updated)
 - python-jose (JWT)
 - passlib + bcrypt (password hashing)
 - Uvicorn (server)
