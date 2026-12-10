@@ -1,5 +1,5 @@
 from fastapi import FastAPI,Depends,HTTPException,APIRouter,Query
-from pydantic import BaseModel
+from pydantic import BaseModel,Field
 from models import User
 from fastapi.responses import JSONResponse
 from passlib.context import CryptContext
@@ -23,6 +23,17 @@ class CreateUser(BaseModel):
     lastname:str
     password:str
     role:str
+    phoneNumber:str
+
+class Update_User(BaseModel):
+    email:Optional[str]=Field(default=None)
+    username:Optional[str]=Field(default=None)
+    firstname:Optional[str]=Field(default=None)
+    lastname:Optional[int]=Field(default=None)
+    phoneNumber:Optional[str]=Field(default=None)
+class Update_Password(BaseModel):
+    current_password:str
+    new_password:str
 
 class Token(BaseModel):
     access_token:str
@@ -65,6 +76,7 @@ def get_db():
         db.close()
 
 db_dependency=Annotated[Session,Depends(get_db)]
+user_dependency=Annotated[dict,Depends(get_current_user)]
 
 @router.post("/createuser")
 def create_user(db:db_dependency,new_user:CreateUser):
@@ -75,7 +87,8 @@ def create_user(db:db_dependency,new_user:CreateUser):
         lastname=new_user.lastname,
         hash_password=bcrypt_context.hash(new_user.password),
         is_active=True,
-        role=new_user.role
+        role=new_user.role,
+        phoneNumber=new_user.phoneNumber
     )
     db.add(user_model)
     db.commit()
@@ -88,3 +101,32 @@ def login(db:db_dependency,form_data:Annotated[OAuth2PasswordRequestForm,Depends
         return "Login failed"
     token=create_access_token(user.username,user.id,user.role,timedelta(minutes=60))
     return {"access_token": token, "token_type": "bearer","user_role": user.role}
+
+@router.put("/edituser")
+def update_user(user:user_dependency,db:db_dependency,update_user:Update_User):
+    if user is None:
+        raise HTTPException(status_code=401,detail="Failed Authentication")
+    
+    user= db.query(User).filter(User.id==user.get('id')).first()
+    
+    update_data=update_user.model_dump(exclude_unset=True)
+
+    for key,value in update_data.items():
+        setattr(user,key,value)
+    db.commit()
+    return JSONResponse(status_code=201,content="User updated successfully")
+
+@router.put("/updatepassword")
+def update_password(user:user_dependency,db:db_dependency,update_password:Update_Password):
+    if user is None:
+        raise HTTPException(status_code=401,detail="Failed Authentication")
+    
+    user= db.query(User).filter(User.id==user.get('id')).first()
+    
+    if not bcrypt_context.verify(update_password.current_password,user.hash_password):
+        raise HTTPException(status_code=404,detail="Wrong password")
+
+    user.hash_password=bcrypt_context.hash(update_password.new_password)
+    db.add(user)
+    db.commit()
+    return JSONResponse(status_code=201,content="Password updated successfully")

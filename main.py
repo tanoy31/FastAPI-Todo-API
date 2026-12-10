@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 import models
 from database import engine,SessionLocal
 from typing import Annotated,Optional
-from models import Todos
+from models import Todos,User
 from pydantic import BaseModel,Field
 from fastapi.responses import JSONResponse
 from router import auth,admin
@@ -93,3 +93,9 @@ def delete(user:user_dependency,db:db_dependency, todo_id:int):
     db.query(Todos).filter(Todos.id==todo_id).delete()
     db.commit()
     return JSONResponse(status_code=201,content="todo deleted successfully")   
+
+@app.get("/user")
+def view_profile(user:user_dependency,db:db_dependency):
+    if user is None:
+        raise HTTPException(status_code=401,detail="Failed Authentication")
+    return db.query(User).filter(User.id==user.get('id')).first()
