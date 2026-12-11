@@ -64,8 +64,8 @@ def get_data(user:user_dependency,db:db_dependency,new_todo:Todo):
     db.add(todo_model)
     db.commit()
     db.refresh(todo_model)
-    
-    return JSONResponse(status_code=201,content=f"Todo created successfully. Todo id i{todo_model.id}")
+
+    return JSONResponse(status_code=201,content=f"Todo created successfully. Todo id is {todo_model.id}")
 
 @app.put("/edit/{todo_id}")
 def update_data(user:user_dependency,db:db_dependency,todo_id:int,update_todo:Update_Todo):
